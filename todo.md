@@ -60,4 +60,8 @@
 - [x] Synchronize a non-cancelled parent order to completed only after every shipment is delivered, using a transactional compare-and-set flow.
 - [x] Synchronize a seller order to completed only after every shipment belonging to that seller order is delivered, within the delivery transaction.
 - [x] Add an explicit authorized refund status-query/reconciliation procedure that preserves processing when the provider is unconfigured and posts the immutable ledger reversal only after authoritative success.
-- [ ] Complete remaining Sprint 20 blockers: configure and verify a real refund provider, distributed rate limiting, and deployment/provider verification.
+- [x] Sprint 20B: add an authorized `finance.reconcile` procedure, seed its finance-role permission, and repair the seven missing paid-order recognition records through the existing idempotent immutable ledger service.
+- [x] Sprint 20B: verify live finance reconciliation at zero unbalanced transactions, zero missing successful payment/refund recognition entries, zero inconsistent confirmed payouts, and zero duplicate finance idempotency keys; retain migration 0023 and its MySQL-backed limiter.
+- [x] Sprint 20B: upgrade production dependencies, fix Express 5 storage wildcard routing and Zod 4 refined-schema validation, add canonical/OG/WebSite SEO metadata, robots exclusions, sitemap, and a read-only `pnpm db:reconcile` evidence command.
+- [x] Sprint 20B validation: 25 test files / 121 tests, typecheck, production build, permission seed, live database checks, and healthy preview completed; the production bundle retains the existing large-client-chunk warning.
+- [ ] Complete remaining production blockers: configure and verify a real refund provider, perform deployment/replica/backup/restore/monitoring verification, and eliminate the nested `lodash-es@4.17.21` advisory path under `streamdown > mermaid > @mermaid-js/parser > langium > chevrotain`.

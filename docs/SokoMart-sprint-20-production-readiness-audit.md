@@ -56,6 +56,28 @@ The following confirmed risks were remediated in the current working tree:
 
 These changes were validated with 25 test files and 120 passing tests, a clean typecheck, and a clean production build. The callback secret mechanism must be configured at the trusted ingress/provider adapter; no live Safaricom callback claim is made.
 
+## Sprint 20B closure evidence
+
+Sprint 20B rechecked the production dependencies, Express 5/Zod 4 compatibility, finance integrity, public SEO surface, migration state, and final validation. The restored working tree now includes the production dependency upgrades (including Express 5.3.0, Drizzle ORM 0.45.4, tRPC 11.29.5, MySQL2 3.24.6, Zod 4.6.7, Axios 1.21.1, AWS SDK 3.1172.0, and direct patched `body-parser`/`proxy-addr` resolutions), the Express 5 named storage wildcard, and refinement-safe variant schemas for Zod 4.
+
+The live database initially contained seven authoritative successful payment/order pairs without immutable `order.payment_recognized` finance transactions: order IDs `270001`, `390003`, `390005`, `390009`, `390011`, `390013`, and `510001`. A dedicated `finance.reconcile` permission and finance-role grant were added. The authorized `finance.reconcilePaidOrder` procedure calls the existing idempotent `recognizeOrderPayment` mechanism and records an audit event; it does not insert ledger rows ad hoc. The seven repairs created idempotency keys `order-payment:270001`, `order-payment:390003`, `order-payment:390005`, `order-payment:390009`, `order-payment:390011`, `order-payment:390013`, and `order-payment:510001`.
+
+The final read-only reconciliation returned:
+
+- Unbalanced finance transactions: **0**.
+- Successful paid orders missing `order.payment_recognized`: **0**.
+- Successful refunds missing `refund.recognized`: **0**.
+- Confirmed seller payouts linked to non-completed settlements: **0**.
+- Duplicate finance transaction idempotency keys: **0**.
+
+Migration `drizzle/0023_overconfident_hitman.sql` remains present, and the live schema contains `rate_limit_buckets`. The read-only command `pnpm db:reconcile` is included for repeatable evidence collection.
+
+Public SEO controls now include canonical, Open Graph, and WebSite JSON-LD metadata in `client/index.html`, `client/public/robots.txt` exclusions for private routes, and `client/public/sitemap.xml` for public storefront routes.
+
+Final automated validation completed at **25 test files / 121 tests passing**, including the new finance authorization/input/API-surface tests; `pnpm check` passed; `pnpm build` passed with only the existing large-client-chunk warning; the foundation permission seed completed with 89 permissions; and the WebDev preview/dev server reported running with no TypeScript or LSP errors.
+
+`pnpm audit --prod` now reports **35 advisories: 25 moderate, 9 low, and 1 high**. The remaining high advisory is `lodash-es` Code Injection via `_.template`; the direct/root `lodash-es@4.18.1` is patched, but the transitive path `streamdown > mermaid > @mermaid-js/parser > langium > chevrotain` still resolves nested `lodash-es@4.17.21`. This is documented as an unresolved dependency finding; the audit is not claimed clean. The safe next step is an upstream `langium`/`chevrotain`/Mermaid upgrade or a reviewed dependency replacement, not a broad unsafe override.
+
 ## Verified controls
 
 The audit confirmed server-side ownership checks for customer accounts, cart/checkout/order reads, seller catalog and inventory operations, beneficiary access, payout eligibility, immutable ledger balancing, return eligibility, support permissions, notification user scoping, and warehouse package traceability. The prior Sprint 19 full suite reported 25 test files and 118 tests passing, but that result does not cover the confirmed gaps above or live provider behavior.
@@ -66,4 +88,4 @@ No Safaricom sandbox or production credentials were available. STK Push, Daraja 
 
 ## Go/no-go recommendation
 
-**No-go for unrestricted production.** A controlled internal preview may continue with M-Pesa providers disabled and callback secrets configured only for test adapters. Before real-money or broad customer launch, close the two callback-authentication deployment tests, remove or explicitly migrate the legacy admin bypass, complete the delivery/order consistency flow, fix support-context authorization and finance settlement reconciliation, implement an authoritative refund provider/reconciliation path, run database-backed concurrency tests, and complete the operations/deployment audit.
+**No-go for unrestricted production.** A controlled internal preview may continue with M-Pesa providers disabled and callback secrets configured only for test adapters. Before real-money or broad customer launch, configure and live-test the authoritative refund provider, complete deployment-level replica/backup/restore/monitoring/scheduler verification, resolve the remaining nested `lodash-es` advisory path, and run the controlled provider and database-concurrency checks that cannot be proven from this sandbox. The seven missing payment recognitions and the implementation-level rate-limiter/audit findings are closed.

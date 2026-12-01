@@ -21,8 +21,10 @@ export const productInputSchema = z.object({
 export const productUpdateSchema = productInputSchema.extend({ id: z.number().int().positive() });
 export const productIdSchema = z.object({ id: z.number().int().positive() });
 
-export const variantInputSchema = z.object({ productId: z.number().int().positive(), sku: z.string().trim().min(2).max(120).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/), name: name.max(180), priceMinor: z.number().int().nonnegative().safe(), compareAtPriceMinor: z.number().int().nonnegative().safe().nullable().optional(), currency: z.string().regex(/^[A-Z]{3}$/).default("KES") }).superRefine((value, ctx) => { if (value.compareAtPriceMinor !== null && value.compareAtPriceMinor !== undefined && value.compareAtPriceMinor < value.priceMinor) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["compareAtPriceMinor"], message: "Compare-at price cannot be below selling price." }); });
-export const variantUpdateSchema = variantInputSchema.omit({ productId: true }).extend({ id: z.number().int().positive() });
+const variantFields = { sku: z.string().trim().min(2).max(120).regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/), name: name.max(180), priceMinor: z.number().int().nonnegative().safe(), compareAtPriceMinor: z.number().int().nonnegative().safe().nullable().optional(), currency: z.string().regex(/^[A-Z]{3}$/).default("KES") };
+const enforceVariantPricing = <T extends { priceMinor: number; compareAtPriceMinor?: number | null }>(schema: z.ZodType<T>) => schema.superRefine((value, ctx) => { if (value.compareAtPriceMinor !== null && value.compareAtPriceMinor !== undefined && value.compareAtPriceMinor < value.priceMinor) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["compareAtPriceMinor"], message: "Compare-at price cannot be below selling price." }); });
+export const variantInputSchema = enforceVariantPricing(z.object({ productId: z.number().int().positive(), ...variantFields }));
+export const variantUpdateSchema = enforceVariantPricing(z.object({ ...variantFields, id: z.number().int().positive() }));
 export const variantIdSchema = z.object({ id: z.number().int().positive() });
 
 export const attributeInputSchema = z.object({ name: z.string().trim().min(2).max(100), code: z.string().trim().min(2).max(100).regex(/^[a-z0-9_]+$/), type: z.enum(["text", "number", "boolean", "select", "multi_select"]) });
