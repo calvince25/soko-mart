@@ -1,12 +1,21 @@
 import type { Express } from "express";
 import { ENV } from "./env";
 
+export function isPublicStorageKey(key: string): boolean {
+  const segments = key.split("/");
+  return Boolean(key) && !key.startsWith("private/") && !segments.includes("..") && !segments.includes("");
+}
+
 export function registerStorageProxy(app: Express) {
   app.get("/manus-storage/*splat", async (req, res) => {
     const wildcard = (req.params as Record<string, string | string[]>).splat;
     const key = Array.isArray(wildcard) ? wildcard.join("/") : wildcard;
     if (!key) {
       res.status(400).send("Missing storage key");
+      return;
+    }
+    if (!isPublicStorageKey(key)) {
+      res.status(404).send("Storage object not found");
       return;
     }
 

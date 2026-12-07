@@ -20,6 +20,9 @@ import { processMpesaCallback } from "../domains/payment/service";
 import { processPayoutCallback } from "../domains/finance/payoutService";
 import { runFinanceWorkerOnce } from "../domains/finance/worker";
 import { sdk } from "./sdk";
+import { getDb } from "../db";
+import { sql } from "drizzle-orm";
+import { getRuntimeConfigDiagnostics } from "../config/env";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -53,6 +56,23 @@ async function startServer() {
   configureCors(app);
   app.use(express.json({ limit: ENV.requestBodyLimit }));
   app.use(express.urlencoded({ limit: ENV.urlEncodedBodyLimit, extended: true }));
+  app.get("/health/live", (_req, res) => {
+    res.status(200).json({ ok: true, service: "soko-mart" });
+  });
+  app.get("/health/ready", async (_req, res) => {
+    const diagnostics = getRuntimeConfigDiagnostics();
+    if (!diagnostics.ready) {
+      return res.status(503).json({ ok: false, service: "soko-mart", checks: diagnostics.checks, missing: diagnostics.missing, unsafe: diagnostics.unsafe });
+    }
+    try {
+      const db = await getDb();
+      if (!db) return res.status(503).json({ ok: false, service: "soko-mart", checks: { database: false } });
+      await db.execute(sql`select 1`);
+      return res.status(200).json({ ok: true, service: "soko-mart", checks: { ...diagnostics.checks, database: true } });
+    } catch {
+      return res.status(503).json({ ok: false, service: "soko-mart", checks: { ...diagnostics.checks, database: false } });
+    }
+  });
   app.use("/api/oauth", createRateLimitMiddleware(RATE_LIMIT_POLICIES.oauthCallback));
   registerStorageProxy(app);
   registerOAuthRoutes(app);

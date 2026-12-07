@@ -4,6 +4,8 @@ import { clearRateLimitBucketsForTests, consumeRateLimit } from "./rateLimit/lim
 import { sanitizeAuditValue } from "./audit/audit";
 import { getRequestId, runWithRequestId } from "./logging/requestContext";
 import { isAllowedCorsOrigin } from "./security/middleware";
+import { getRuntimeConfigDiagnostics } from "./config/env";
+import { isPublicStorageKey } from "./_core/storageProxy";
 
 describe("Sprint 1 infrastructure foundations", () => {
   beforeEach(() => clearRateLimitBucketsForTests());
@@ -39,5 +41,20 @@ describe("Sprint 1 infrastructure foundations", () => {
   it("does not grant credentialed CORS to an unconfigured origin", () => {
     expect(isAllowedCorsOrigin(undefined)).toBe(false);
     expect(isAllowedCorsOrigin("https://unconfigured.example")).toBe(false);
+  });
+
+  it("returns redacted runtime diagnostics without secret values", () => {
+    const diagnostics = getRuntimeConfigDiagnostics();
+    expect(typeof diagnostics.ready).toBe("boolean");
+    expect(diagnostics).not.toHaveProperty("cookieSecret");
+    expect(diagnostics).not.toHaveProperty("consumerSecret");
+    expect(diagnostics.checks).toHaveProperty("sharedRateLimitStore");
+    expect(diagnostics.checks).toHaveProperty("mockPaymentsDisabled");
+  });
+
+  it("keeps private and traversal-shaped storage keys off the public proxy", () => {
+    expect(isPublicStorageKey("catalog/seller/1/item.jpg")).toBe(true);
+    expect(isPublicStorageKey("private/seller/1/id.pdf")).toBe(false);
+    expect(isPublicStorageKey("catalog/../private/id.pdf")).toBe(false);
   });
 });

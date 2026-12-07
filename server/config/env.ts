@@ -51,8 +51,15 @@ export const ENV = {
   },
 } as const;
 
-export function validateRuntimeConfig(options: { strict?: boolean } = {}): void {
-  const strict = options.strict ?? ENV.isProduction;
+export type RuntimeConfigDiagnostics = {
+  environment: AppEnvironment;
+  ready: boolean;
+  checks: Record<string, boolean>;
+  missing: string[];
+  unsafe: string[];
+};
+
+export function getRuntimeConfigDiagnostics(): RuntimeConfigDiagnostics {
   const required = [
     ["VITE_APP_ID", ENV.appId],
     ["JWT_SECRET", ENV.cookieSecret],
@@ -60,13 +67,41 @@ export function validateRuntimeConfig(options: { strict?: boolean } = {}): void 
     ["OAUTH_SERVER_URL", ENV.oAuthServerUrl],
   ] as const;
   const missing = required.filter(([, value]) => !value).map(([name]) => name);
+  const paymentFields = [ENV.mpesa.consumerKey, ENV.mpesa.consumerSecret, ENV.mpesa.shortcode, ENV.mpesa.passkey, ENV.mpesa.callbackUrl, ENV.mpesa.callbackSecret];
+  const paymentConfigured = paymentFields.some(Boolean);
+  const paymentComplete = paymentFields.every(Boolean);
+  const payoutFields = [ENV.mpesa.payout.initiatorName, ENV.mpesa.payout.securityCredential, ENV.mpesa.payout.resultUrl, ENV.mpesa.payout.queueTimeoutUrl, ENV.mpesa.payout.callbackSecret, ENV.mpesa.payout.encryptionKey];
+  const payoutComplete = payoutFields.every(Boolean);
+  const httpsOrigins = ENV.allowedOrigins.length > 0 && ENV.allowedOrigins.every((origin) => origin.startsWith("https://"));
+  const checks: Record<string, boolean> = {
+    requiredCoreConfiguration: missing.length === 0,
+    sharedRateLimitStore: ENV.rateLimitStore !== "memory",
+    explicitCorsOrigins: ENV.allowedOrigins.length > 0,
+    httpsCorsOrigins: httpsOrigins,
+    paymentConfigurationComplete: !paymentConfigured || paymentComplete,
+    paymentCallbackUsesHttps: !ENV.mpesa.callbackUrl || ENV.mpesa.callbackUrl.startsWith("https://"),
+    payoutConfigurationComplete: !ENV.mpesa.payout.enabled || payoutComplete,
+    payoutCallbacksUseHttps: !ENV.mpesa.payout.enabled || (ENV.mpesa.payout.resultUrl.startsWith("https://") && ENV.mpesa.payout.queueTimeoutUrl.startsWith("https://")),
+    mockPaymentsDisabled: !ENV.mpesa.mock,
+  };
+  const unsafe: string[] = [];
+  if (ENV.isProduction && ENV.rateLimitStore === "memory") unsafe.push("RATE_LIMIT_STORE must use a shared atomic store");
+  if (ENV.isProduction && ENV.allowedOrigins.length === 0) unsafe.push("ALLOWED_ORIGINS must explicitly list HTTPS storefront origins");
+  if (ENV.isProduction && ENV.allowedOrigins.some((origin) => !origin.startsWith("https://"))) unsafe.push("ALLOWED_ORIGINS must contain HTTPS origins in production");
+  if (ENV.isProduction && ENV.mpesa.mock) unsafe.push("MPESA_MOCK=true is forbidden in production");
+  if (ENV.isProduction && paymentConfigured && !paymentComplete) unsafe.push("configured M-Pesa payment settings are incomplete");
+  if (ENV.isProduction && ENV.mpesa.callbackUrl && !ENV.mpesa.callbackUrl.startsWith("https://")) unsafe.push("MPESA_CALLBACK_URL must use HTTPS");
+  if (ENV.isProduction && ENV.mpesa.payout.enabled && !payoutComplete) unsafe.push("enabled M-Pesa payout settings are incomplete");
+  if (ENV.isProduction && ENV.mpesa.payout.enabled && (!ENV.mpesa.payout.resultUrl.startsWith("https://") || !ENV.mpesa.payout.queueTimeoutUrl.startsWith("https://"))) unsafe.push("M-Pesa payout callback URLs must use HTTPS");
+  return { environment: ENV.environment, ready: missing.length === 0 && unsafe.length === 0, checks, missing, unsafe };
+}
 
-  if (strict && ENV.rateLimitStore === "memory") {
-    console.error("[Config] RATE_LIMIT_STORE=memory is unsafe across production replicas; deployment must configure a shared atomic store before go-live");
-  }
-
-  if (missing.length === 0) return;
-  const message = `Missing required runtime configuration: ${missing.join(", ")}`;
+export function validateRuntimeConfig(options: { strict?: boolean } = {}): void {
+  const strict = options.strict ?? (ENV.isProduction && process.env.NODE_ENV === "production");
+  const diagnostics = getRuntimeConfigDiagnostics();
+  if (diagnostics.ready) return;
+  const problems = [...diagnostics.missing.map((name) => `missing ${name}`), ...diagnostics.unsafe];
+  const message = `Runtime configuration is not ready: ${problems.join("; ")}`;
   if (strict) throw new Error(message);
   console.warn(`[Config] ${message}`);
 }
