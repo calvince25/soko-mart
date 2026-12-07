@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import express, { type Express, type Request, type Response } from "express";
 import fs from "fs";
 import { type Server } from "http";
 import { nanoid } from "nanoid";
@@ -18,6 +18,17 @@ export function stripViteClientScript(html: string): string {
   );
 }
 
+export function registerDisabledViteClientRoutes(app: Express) {
+  const noOpClient = (_req: Request, res: Response) => {
+    res.type("application/javascript").send(disabledViteClientScript);
+  };
+  app.get("/@vite/client", noOpClient);
+  app.get("/@react-refresh", noOpClient);
+}
+
+export const disabledViteClientScript =
+  "/* Vite HMR is disabled in the HTTP-only WebDev preview. */";
+
 export async function setupVite(app: Express, server: Server) {
   const serverOptions = {
     middlewareMode: true,
@@ -36,6 +47,7 @@ export async function setupVite(app: Express, server: Server) {
     appType: "custom",
   });
 
+  registerDisabledViteClientRoutes(app);
   app.use(vite.middlewares);
   app.use("/{*splat}", async (req, res, next) => {
     const url = req.originalUrl;

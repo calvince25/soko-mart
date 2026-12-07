@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stripViteClientScript } from "./vite";
+import { disabledViteClientScript, stripViteClientScript } from "./vite";
 
 describe("stripViteClientScript", () => {
   it("removes the injected Vite client script from integrated preview HTML", () => {
@@ -18,5 +18,10 @@ describe("stripViteClientScript", () => {
     const html = '<script type="module" src="/src/main.tsx"></script>';
 
     expect(stripViteClientScript(html)).toBe(html);
+  });
+
+  it("provides a no-op body for cached legacy Vite client requests", () => {
+    expect(disabledViteClientScript).not.toContain("WebSocket");
+    expect(disabledViteClientScript).toContain("HMR is disabled");
   });
 });
