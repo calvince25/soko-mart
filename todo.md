@@ -64,4 +64,15 @@
 - [x] Sprint 20B: verify live finance reconciliation at zero unbalanced transactions, zero missing successful payment/refund recognition entries, zero inconsistent confirmed payouts, and zero duplicate finance idempotency keys; retain migration 0023 and its MySQL-backed limiter.
 - [x] Sprint 20B: upgrade production dependencies, fix Express 5 storage wildcard routing and Zod 4 refined-schema validation, add canonical/OG/WebSite SEO metadata, robots exclusions, sitemap, and a read-only `pnpm db:reconcile` evidence command.
 - [x] Sprint 20B validation: 25 test files / 121 tests, typecheck, production build, permission seed, live database checks, and healthy preview completed; the production bundle retains the existing large-client-chunk warning.
-- [ ] Complete remaining production blockers: configure and verify a real refund provider, perform deployment/replica/backup/restore/monitoring verification, and eliminate the nested `lodash-es@4.17.21` advisory path under `streamdown > mermaid > @mermaid-js/parser > langium > chevrotain`.
+- [ ] Complete remaining production blockers: configure and verify a real refund provider, perform deployment/replica/backup/restore/monitoring verification, and complete the external scheduler/secret-management checks. The nested lodash advisory is closed in Sprint 21.
+
+## Sprint 21 — Deployment, provider, and operations readiness
+
+- [x] Harden credentialed CORS to require an explicit configured origin; add focused regression coverage.
+- [x] Document Safaricom sandbox/production credentials, endpoint verification, callback accessibility, HTTPS, cookies, CORS, worker/scheduler, and no-real-money testing requirements.
+- [x] Document the intentionally unconfigured refund-provider boundary and the exact authoritative provider information required before implementation.
+- [x] Document multi-instance MySQL rate-limit tests, fail-closed expectations, backup RPO/RTO placeholders, restoration procedure, monitoring/alerting signals, secret rotation, and redacted logging requirements.
+- [x] Investigate the remaining nested lodash-es advisory without retaining an ineffective arbitrary override; document the safe upstream upgrade path.
+- [x] Add focused Sprint 21 infrastructure verification: 5/5 tests, diff check, and zero TypeScript watcher errors.
+- [ ] Complete external verification: Safaricom sandbox/production callbacks and B2C, authoritative refund provider, scheduler registration, multi-replica rate limits, backup restoration, monitoring/alerting, secret rotation, and production deployment checks.
+- [x] Resolve the nested `lodash-es@4.17.21` advisory through the tested compatible `streamdown@2.8.1` upgrade; align `tailwind-merge@3.7.2`, resolve `mdast-util-to-hast@13.2.2` within its upstream range, and confirm `pnpm audit --prod` reports no known vulnerabilities.

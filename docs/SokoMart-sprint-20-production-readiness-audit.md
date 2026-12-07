@@ -76,7 +76,7 @@ Public SEO controls now include canonical, Open Graph, and WebSite JSON-LD metad
 
 Final automated validation completed at **25 test files / 121 tests passing**, including the new finance authorization/input/API-surface tests; `pnpm check` passed; `pnpm build` passed with only the existing large-client-chunk warning; the foundation permission seed completed with 89 permissions; and the WebDev preview/dev server reported running with no TypeScript or LSP errors.
 
-`pnpm audit --prod` now reports **35 advisories: 25 moderate, 9 low, and 1 high**. The remaining high advisory is `lodash-es` Code Injection via `_.template`; the direct/root `lodash-es@4.18.1` is patched, but the transitive path `streamdown > mermaid > @mermaid-js/parser > langium > chevrotain` still resolves nested `lodash-es@4.17.21`. This is documented as an unresolved dependency finding; the audit is not claimed clean. The safe next step is an upstream `langium`/`chevrotain`/Mermaid upgrade or a reviewed dependency replacement, not a broad unsafe override.
+At the Sprint 20B baseline, `pnpm audit --prod` reported **35 advisories: 25 moderate, 9 low, and 1 high**, including nested `lodash-es@4.17.21` under `streamdown > mermaid > @mermaid-js/parser > langium > chevrotain`. That baseline was not claimed clean.
 
 ## Verified controls
 
@@ -89,3 +89,20 @@ No Safaricom sandbox or production credentials were available. STK Push, Daraja 
 ## Go/no-go recommendation
 
 **No-go for unrestricted production.** A controlled internal preview may continue with M-Pesa providers disabled and callback secrets configured only for test adapters. Before real-money or broad customer launch, configure and live-test the authoritative refund provider, complete deployment-level replica/backup/restore/monitoring/scheduler verification, resolve the remaining nested `lodash-es` advisory path, and run the controlled provider and database-concurrency checks that cannot be proven from this sandbox. The seven missing payment recognitions and the implementation-level rate-limiter/audit findings are closed.
+
+
+## Sprint 21 operations and integration readiness
+
+Sprint 21 added the operations runbook at `docs/SokoMart-sprint-21-operations-runbook.md`. It records the exact Safaricom sandbox/production credential checklist and documented Daraja paths, callback and HTTPS requirements, MySQL multi-instance rate-limit test plan, backup RPO/RTO placeholders and restoration procedure, monitoring/alerting signals, secret rotation procedure, and the safe investigation path for the remaining nested `lodash-es@4.17.21` advisory. It deliberately does not claim live provider, scheduler, backup-restore, monitoring, secret-rotation, or multi-replica verification.
+
+Credentialed CORS was hardened so an empty origin allowlist no longer implicitly reflects any browser origin. Origins receive CORS headers only when explicitly configured, preventing accidental wildcard credential access in deployment. A focused infrastructure regression covers the unconfigured-origin denial. The refund provider remains safely unconfigured and no provider adapter or guessed endpoint was introduced.
+
+Sprint 21 verification evidence: the focused infrastructure suite passes **5/5 tests**, `git diff --check` passes, and the TypeScript watcher reports zero errors after the CORS change. Full-suite, typecheck, build, audit, database reconciliation, preview health, and controlled-load results must be recorded from the final release run; they are not inferred from this focused check.
+
+The release remains **no-go for unrestricted production** until the account owner supplies provider credentials and a deployment team completes the controlled Safaricom/refund, scheduler, replica rate-limit, backup restoration, monitoring/alerting, and secret-management checks. The nested lodash advisory is closed by the tested Streamdown upgrade described below; no arbitrary lodash override was retained.
+
+### Sprint 21 dependency and final verification closure
+
+The application upgraded `streamdown` from `1.4.0` to `2.8.1`. Its only application use remains the existing `Streamdown` component wrapper in `client/src/components/AIChatBox.tsx`; no API changes were needed. The upgrade removes the Mermaid/Langium/Chevrotain transitive chain and nested lodash advisory. The lockfile resolves `mdast-util-to-hast@13.2.2` within the upstream-declared `^13.0.0` ranges, and aligns `tailwind-merge` to `3.7.2` for Streamdown's declared `^3.7.0` requirement. `pnpm audit --prod` now reports **No known vulnerabilities found**.
+
+The final release validation completed at **25 test files / 122 tests passing**; `pnpm check` passed; `pnpm build` passed with only the existing large-client-chunk warning; `pnpm db:reconcile` returned zero for unbalanced transactions, missing successful payment recognition, missing successful refund recognition, inconsistent confirmed payouts, and duplicate idempotency keys; preview root, robots, sitemap, and auth API returned HTTP 200; and 40 controlled storefront root requests returned HTTP 200. The focused CORS regression confirms an unconfigured origin does not receive credentialed CORS access.

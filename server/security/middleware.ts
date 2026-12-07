@@ -12,10 +12,17 @@ export function securityHeaders(): RequestHandler {
   };
 }
 
+export function isAllowedCorsOrigin(origin: string | undefined): boolean {
+  return Boolean(origin && ENV.allowedOrigins.includes(origin));
+}
+
 export function configureCors(app: Express) {
   app.use((req, res, next) => {
     const origin = req.header("origin");
-    if (origin && (ENV.allowedOrigins.length === 0 || ENV.allowedOrigins.includes(origin))) {
+    // Credentialed CORS must never fall back to an implicit wildcard. An empty
+    // allowlist therefore denies browser cross-origin access until deployment
+    // configuration explicitly names the storefront origin(s).
+    if (origin && isAllowedCorsOrigin(origin)) {
       res.setHeader("access-control-allow-origin", origin);
       res.setHeader("vary", "Origin");
       res.setHeader("access-control-allow-credentials", "true");

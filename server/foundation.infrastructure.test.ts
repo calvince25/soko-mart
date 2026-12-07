@@ -3,6 +3,7 @@ import { isSessionActive } from "./auth/sessionService";
 import { clearRateLimitBucketsForTests, consumeRateLimit } from "./rateLimit/limiter";
 import { sanitizeAuditValue } from "./audit/audit";
 import { getRequestId, runWithRequestId } from "./logging/requestContext";
+import { isAllowedCorsOrigin } from "./security/middleware";
 
 describe("Sprint 1 infrastructure foundations", () => {
   beforeEach(() => clearRateLimitBucketsForTests());
@@ -33,5 +34,10 @@ describe("Sprint 1 infrastructure foundations", () => {
       expect(getRequestId()).toBe("request-foundation-123");
     });
     expect(getRequestId()).toBeUndefined();
+  });
+
+  it("does not grant credentialed CORS to an unconfigured origin", () => {
+    expect(isAllowedCorsOrigin(undefined)).toBe(false);
+    expect(isAllowedCorsOrigin("https://unconfigured.example")).toBe(false);
   });
 });
