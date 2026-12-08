@@ -23,5 +23,8 @@ describe("stripViteClientScript", () => {
   it("provides a no-op body for cached legacy Vite client requests", () => {
     expect(disabledViteClientScript).not.toContain("WebSocket");
     expect(disabledViteClientScript).toContain("HMR is disabled");
+    expect(disabledViteClientScript).toContain("export function createHotContext()");
+    expect(disabledViteClientScript).toContain("accept: noop");
+    expect(disabledViteClientScript).toContain("prune: noop");
   });
 });

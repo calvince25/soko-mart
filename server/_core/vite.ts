@@ -27,7 +27,25 @@ export function registerDisabledViteClientRoutes(app: Express) {
 }
 
 export const disabledViteClientScript =
-  "/* Vite HMR is disabled in the HTTP-only WebDev preview. */";
+  `/* Vite HMR is disabled in the HTTP-only WebDev preview. */
+const noop = () => {};
+export function createHotContext() {
+  return {
+    accept: noop,
+    dispose: noop,
+    prune: noop,
+    invalidate: noop,
+    decline: noop,
+    on: noop,
+    off: noop,
+    send: noop,
+  };
+}
+export function updateStyle() {}
+export function removeStyle() {}
+export function injectQuery(url) { return url; }
+export const ErrorOverlay = {};
+`;
 
 export async function setupVite(app: Express, server: Server) {
   const serverOptions = {
