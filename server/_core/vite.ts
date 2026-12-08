@@ -29,6 +29,8 @@ export function registerDisabledViteClientRoutes(app: Express) {
 export const disabledViteClientScript =
   `/* Vite HMR is disabled in the HTTP-only WebDev preview. */
 const noop = () => {};
+const sheetsMap = new Map();
+let lastInsertedStyle;
 export function createHotContext() {
   return {
     accept: noop,
@@ -41,8 +43,33 @@ export function createHotContext() {
     send: noop,
   };
 }
-export function updateStyle() {}
-export function removeStyle() {}
+export function updateStyle(id, content) {
+  if (typeof document === "undefined") return;
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement("style");
+    style.setAttribute("type", "text/css");
+    style.setAttribute("data-vite-dev-id", id);
+    style.textContent = content;
+    if (!lastInsertedStyle) document.head.appendChild(style);
+    else lastInsertedStyle.insertAdjacentElement("afterend", style);
+    lastInsertedStyle = style;
+    setTimeout(() => {
+      lastInsertedStyle = undefined;
+    }, 0);
+  } else {
+    style.textContent = content;
+  }
+  sheetsMap.set(id, style);
+}
+export function removeStyle(id) {
+  if (typeof document === "undefined") return;
+  const style = sheetsMap.get(id);
+  if (style) {
+    style.remove();
+    sheetsMap.delete(id);
+  }
+}
 export function injectQuery(url) { return url; }
 export const ErrorOverlay = {};
 `;

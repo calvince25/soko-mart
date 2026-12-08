@@ -26,5 +26,8 @@ describe("stripViteClientScript", () => {
     expect(disabledViteClientScript).toContain("export function createHotContext()");
     expect(disabledViteClientScript).toContain("accept: noop");
     expect(disabledViteClientScript).toContain("prune: noop");
+    expect(disabledViteClientScript).toContain('document.createElement("style")');
+    expect(disabledViteClientScript).toContain("data-vite-dev-id");
+    expect(disabledViteClientScript).toContain("export function removeStyle(id)");
   });
 });
