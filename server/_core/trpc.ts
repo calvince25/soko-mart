@@ -5,6 +5,11 @@ import type { TrpcContext } from "./context";
 import type { PermissionCode } from "../../shared/permissions/catalog";
 import { isAppError } from "../../shared/errors/appError";
 
+export function redactTrpcErrorData(data: Record<string, unknown>) {
+  const { stack: _stack, ...safeData } = data;
+  return safeData;
+}
+
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
@@ -14,7 +19,7 @@ const t = initTRPC.context<TrpcContext>().create({
       ...shape,
       message: safeMessage,
       data: {
-        ...shape.data,
+        ...redactTrpcErrorData(shape.data as Record<string, unknown>),
         appCode,
       },
     };
